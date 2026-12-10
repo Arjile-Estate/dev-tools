@@ -407,18 +407,22 @@ func executeCommandStep(ctx context.Context, step config.CommandStep, commandNam
 		return ExecutionResult{Success: false, Stderr: err.Error(), ReturnCode: 1}
 	}
 
+	// Resolve the compose file against the project directory (-p), like run:
+	// steps and .env, so it does not depend on the caller's cwd.
+	services := resolveComposeFileAgainstProjectDir(step.Services, workingDir)
+
 	// Start services if configured
-	serviceResult := handleServicesStartup(step.Services)
+	serviceResult := handleServicesStartup(services)
 	if !serviceResult.Success {
 		return serviceResult
 	}
 	servicesStarted := serviceResult.ServicesStarted
 
 	// Defer cleanup if services were started and cleanup is enabled
-	if len(servicesStarted) > 0 && step.Services.Cleanup {
+	if len(servicesStarted) > 0 && services.Cleanup {
 		defer func() {
 			logger.Infof("Cleaning up services after command execution")
-			cleanupResult := StopServices(step.Services)
+			cleanupResult := StopServices(services)
 			if !cleanupResult.Success {
 				warning := fmt.Sprintf("Service cleanup failed: %s", cleanupResult.Stderr)
 				logger.Warnf("%s", warning)

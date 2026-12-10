@@ -5,6 +5,7 @@ import (
 	"dev-tools/internal/logger"
 	"fmt"
 	"os"
+	"path/filepath"
 	"strings"
 
 	"dev-tools/internal/config"
@@ -80,6 +81,20 @@ func HandleServicesConfiguration(services config.ServicesConfig) ExecutionResult
 		Success:         true,
 		ServicesStarted: servicesStarted,
 	}
+}
+
+// resolveComposeFileAgainstProjectDir returns a copy of services whose relative
+// compose file is joined onto projectDir. The step's config is not mutated.
+func resolveComposeFileAgainstProjectDir(services config.ServicesConfig, projectDir string) config.ServicesConfig {
+	if services.Compose == nil || projectDir == "" || services.Compose.File == "" || filepath.IsAbs(services.Compose.File) {
+		return services
+	}
+
+	compose := *services.Compose
+	compose.File = filepath.Join(projectDir, compose.File)
+	logger.Infof("Resolved Docker Compose file %s against project directory to %s", services.Compose.File, compose.File)
+	services.Compose = &compose
+	return services
 }
 
 // StartDockerCompose starts services using Docker Compose
