@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.7.2] - 2026-12-10
+
+### Fixed
+- A relative `services.compose.file` now resolves against the project directory given with `-p`, like `run:` steps and `.env`. Before, it resolved against the caller's cwd, so targets with a `services:` step failed (or used another checkout's compose file) when run with `-p` from elsewhere.
+
 ## [1.7.1] - 2026-11-26
 
 ### Fixed
@@ -228,7 +233,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - Daemon process management with PID tracking
 
-[Unreleased]: https://github.com/Arjile-Estate/dev-tools/compare/v1.7.1...HEAD
+[Unreleased]: https://github.com/Arjile-Estate/dev-tools/compare/v1.7.2...HEAD
+[1.7.2]: https://github.com/Arjile-Estate/dev-tools/compare/v1.7.1...v1.7.2
 [1.7.1]: https://github.com/Arjile-Estate/dev-tools/compare/v1.7.0...v1.7.1
 [1.7.0]: https://github.com/Arjile-Estate/dev-tools/compare/v1.6.2...v1.7.0
 [1.5.0]: https://github.com/Arjile-Estate/dev-tools/compare/v1.2.0...v1.5.0
