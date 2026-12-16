@@ -70,3 +70,7 @@ devenv.local.nix
 # Dolt database files (added by bd init)
 .dolt/
 *.db
+
+# Nix build output symlinks
+result
+result-*

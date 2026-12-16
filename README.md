@@ -57,6 +57,22 @@ go build -o dev-tools .
 cp dev-tools ~/.local/bin/
 ```
 
+### Install with Nix
+
+The repository is a Nix flake. Run the latest version without installing it:
+
+```bash
+nix run github:Arjile-Estate/dev-tools -- --help
+```
+
+Or add it to your user profile:
+
+```bash
+nix profile install github:Arjile-Estate/dev-tools
+```
+
+Inside the repository, `devenv build outputs.dev-tools` or `nix build` produce the same package. The package definition lives in `nix/package.nix`.
+
 ## Usage
 
 ### Basic Commands
