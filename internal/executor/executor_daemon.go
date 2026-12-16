@@ -433,15 +433,15 @@ func CleanupStalePIDFilesWithTermination(projectDir string, terminateRunning boo
 	success := len(errors) == 0 || len(cleanedFiles) > 0 || len(terminatedProcesses) > 0 || len(activeProcesses) > 0
 
 	return ExecutionResult{
-			Success: success,
-			Stdout:  summary.String(),
-			Stderr:  strings.Join(errors, "\n"),
-		}, CleanupSummary{
-			CleanedFiles:        cleanedFiles,
-			TerminatedProcesses: terminatedProcesses,
-			ActiveProcesses:     activeProcesses,
-			Errors:              errors,
-		}
+		Success: success,
+		Stdout:  summary.String(),
+		Stderr:  strings.Join(errors, "\n"),
+	}, CleanupSummary{
+		CleanedFiles:        cleanedFiles,
+		TerminatedProcesses: terminatedProcesses,
+		ActiveProcesses:     activeProcesses,
+		Errors:              errors,
+	}
 }
 
 // CleanupStalePIDFiles cleans up stale PID files for processes that are no longer running.

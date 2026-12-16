@@ -52,6 +52,11 @@ dev-tools build
 Run the environment's verification hook with `devenv test`. If direnv is
 installed, use `direnv allow` once to activate the environment automatically.
 
+On pushes and pull requests targeting `main`, CI runs `devenv test`,
+`devenv shell dev-tools lint`, and the Nix package build on Linux and macOS
+alongside the existing Go checks. The devenv environment and package flake
+both follow `nixos-unstable`.
+
 ### Nix package
 
 `nix/package.nix` defines the Nix package; `devenv build outputs.dev-tools` and

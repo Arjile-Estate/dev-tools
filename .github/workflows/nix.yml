@@ -1,0 +1,43 @@
+name: Nix
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  nix:
+    name: Nix (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: cachix/install-nix-action@v31
+
+      - uses: cachix/cachix-action@v16
+        with:
+          name: devenv
+
+      - name: Install devenv
+        run: nix profile add nixpkgs#devenv
+
+      - name: Run tests
+        run: devenv test
+
+      - name: Run lint
+        run: devenv shell dev-tools lint
+
+      - name: Check for changes to tracked files
+        run: git diff --exit-code HEAD
+
+      - name: Build the Nix package
+        run: nix build .#dev-tools --print-build-logs --no-update-lock-file
