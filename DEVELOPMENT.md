@@ -52,6 +52,14 @@ dev-tools build
 Run the environment's verification hook with `devenv test`. If direnv is
 installed, use `direnv allow` once to activate the environment automatically.
 
+### Nix package
+
+`nix/package.nix` defines the Nix package; `devenv build outputs.dev-tools` and
+`nix build` both build it. When `go.mod` or `go.sum` change, update its
+`vendorHash`: set it to `lib.fakeHash`, run the build, and copy the hash from the
+"hash mismatch" error. When preparing a release, bump `version` there alongside
+`cmd/root.go` and `CHANGELOG.md`.
+
 ## Architecture
 
 ### High-Level Design
