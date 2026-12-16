@@ -59,11 +59,44 @@ both follow `nixos-unstable`.
 
 ### Nix package
 
-`nix/package.nix` defines the Nix package; `devenv build outputs.dev-tools` and
-`nix build` both build it. When `go.mod` or `go.sum` change, update its
-`vendorHash`: set it to `lib.fakeHash`, run the build, and copy the hash from the
+`nix/package.nix` defines the package used by `devenv build outputs.dev-tools`
+and `nix build .#dev-tools`. Use the Git flake build when you need the source
+revision in the binary. When `go.mod` or `go.sum` change, update `vendorHash`
+by setting it to `lib.fakeHash`, running the build, and copying the hash from the
 "hash mismatch" error. When preparing a release, bump `version` there alongside
 `cmd/root.go` and `CHANGELOG.md`.
+
+### Shared Nix cache
+
+The cache is public and Cachix manages its signing key. Ask a project maintainer
+for the cache name and public signing key. Add the cache alongside your existing
+substituters in the Nix configuration used by your install. Replace
+`CACHE_NAME` and `CACHE_PUBLIC_KEY` with the values from the cache's dashboard.
+
+```ini
+extra-substituters = https://CACHE_NAME.cachix.org
+extra-trusted-public-keys = CACHE_PUBLIC_KEY
+```
+
+Authenticated contributors can publish the package and its runtime dependencies.
+Request a separate cache-scoped write token and configure it with Cachix.
+
+```bash
+cachix authtoken WRITE_TOKEN
+export CACHIX_CACHE_NAME=CACHE_NAME
+dev-tools cache:push
+```
+
+Run the command from the dev-tools repository. It publishes the build to the
+public cache, including any tracked changes compiled from your checkout. The
+same commit, source state, lockfile, and platform can reuse that output. CI tests
+and lints the merge commit for pull requests and builds the package from the PR
+head for same-repository PRs so those builds can match a developer checkout.
+Fork PRs use the cache read-only.
+
+Maintainers configure the `CACHIX_CACHE_NAME` and `CACHIX_PUBLIC_KEY` GitHub
+Actions variables and the cache-scoped `CACHIX_AUTH_TOKEN` Actions secret.
+Use a public cache set to [Cachix-managed signing](https://docs.cachix.org/getting-started).
 
 ## Architecture
 

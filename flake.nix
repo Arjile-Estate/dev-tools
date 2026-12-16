@@ -15,12 +15,15 @@
         "aarch64-darwin"
       ];
       forAllSystems = nixpkgs.lib.genAttrs supportedSystems;
+      packageArgs = {
+        buildRevision = self.rev or (self.dirtyRev or "");
+      };
     in
     {
       # Use from another flake with `inputs.dev-tools.overlays.default`
       # to get `pkgs.dev-tools`.
       overlays.default = final: prev: {
-        dev-tools = final.callPackage ./nix/package.nix { };
+        dev-tools = final.callPackage ./nix/package.nix packageArgs;
       };
 
       packages = forAllSystems (
@@ -29,7 +32,7 @@
           pkgs = nixpkgs.legacyPackages.${system};
         in
         {
-          dev-tools = pkgs.callPackage ./nix/package.nix { };
+          dev-tools = pkgs.callPackage ./nix/package.nix packageArgs;
           default = self.packages.${system}.dev-tools;
         }
       );

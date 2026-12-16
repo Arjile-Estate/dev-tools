@@ -7,14 +7,15 @@
 {
   lib,
   buildGoModule,
+  buildRevision ? "",
 }:
 
 buildGoModule (finalAttrs: {
   pname = "dev-tools";
   version = "1.7.2";
 
-  # Only the files that affect the Go build are part of the source, so that
-  # edits to documentation, CI config or local state do not trigger a rebuild.
+  # Include only files needed for the Go build. The flake can independently
+  # change the final derivation by supplying a new source revision.
   src = lib.fileset.toSource {
     root = ../.;
     fileset = lib.fileset.unions [
@@ -33,12 +34,13 @@ buildGoModule (finalAttrs: {
 
   env.CGO_ENABLED = 0;
 
-  # Same flags as .goreleaser.yaml so the binary reports its version.
-  ldflags = [
-    "-s"
-    "-w"
-    "-X dev-tools/cmd.version=${finalAttrs.version}"
-  ];
+  ldflags =
+    [
+      "-s"
+      "-w"
+      "-X dev-tools/cmd.version=${finalAttrs.version}"
+    ]
+    ++ lib.optional (buildRevision != "") "-X dev-tools/cmd.buildRevision=${buildRevision}";
 
   meta = {
     description = "Unified development command runner driven by a .dev-config.yaml file";
