@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- Linux and macOS CI for devenv tests, lint, and the Nix package build alongside the existing Go workflows.
 - Nix packaging: `nix/package.nix` builds the binary with `buildGoModule`, exposed through `flake.nix` (`nix run`, `nix profile install`, `overlays.default`) and as `outputs.dev-tools` in `devenv.nix` (`devenv build outputs.dev-tools`).
 
 ## [1.7.2] - 2026-12-10
