@@ -7,6 +7,12 @@ on:
 
 permissions:
   contents: write
+  attestations: write
+  id-token: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
   release:
@@ -17,6 +23,12 @@ jobs:
       - uses: actions/checkout@v6
         with:
           fetch-depth: 0
+          ref: ${{ github.sha }}
+
+      - name: Check release tag and draft status
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash .github/scripts/release.sh prepare
 
       - name: Set up Go
         uses: actions/setup-go@v6
@@ -30,3 +42,14 @@ jobs:
           args: release --clean
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GORELEASER_CURRENT_TAG: ${{ github.ref_name }}
+
+      - name: Attest the release archives
+        uses: actions/attest@v4
+        with:
+          subject-checksums: dist/checksums.txt
+
+      - name: Verify and publish the draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash .github/scripts/release.sh publish

@@ -46,5 +46,7 @@ release:
   github:
     owner: Arjile-Estate
     name: dev-tools
-  draft: false
+  draft: true
+  use_existing_draft: true
+  replace_existing_artifacts: true
   prerelease: auto

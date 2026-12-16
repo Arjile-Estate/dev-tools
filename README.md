@@ -46,6 +46,16 @@ INSTALL_DIR=/usr/local/bin curl -fsSL https://raw.githubusercontent.com/Arjile-E
 
 Pre-built binaries for Linux and macOS (amd64/arm64) are available on the [Releases page](https://github.com/Arjile-Estate/dev-tools/releases).
 
+For releases with GitHub build attestations, verify the downloaded archive with
+the GitHub CLI. Set `archive` to the downloaded filename and `commit` to the
+full commit SHA the release tag points to.
+
+```bash
+gh attestation verify "$archive" --repo Arjile-Estate/dev-tools \
+  --signer-workflow Arjile-Estate/dev-tools/.github/workflows/release.yml \
+  --source-digest "$commit"
+```
+
 ### Build from Source
 
 Requires Go 1.22 or higher.
@@ -71,7 +81,15 @@ Or add it to your user profile:
 nix profile install github:Arjile-Estate/dev-tools
 ```
 
-Inside the repository, `devenv build outputs.dev-tools` or `nix build` produce the same package. The package definition lives in `nix/package.nix`.
+Inside the repository, `nix build .#dev-tools` builds the flake package.
+`dev-tools version` shows the full source commit for Git flake builds and
+appends `-dirty` when the checkout has uncommitted changes. JSON output reports
+the commit in `revision` alongside `version`.
+
+To reuse a matching build from the project's public Cachix cache, add its
+substituter URL and public signing key to your Nix configuration. Follow the
+[cache setup and publishing instructions](DEVELOPMENT.md#shared-nix-cache)
+for the configuration entries and developer upload command.
 
 ## Usage
 

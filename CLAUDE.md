@@ -7,7 +7,9 @@
 
 ## Available Project Commands
 
-These commands are available for this Go project:
+These commands are available for this Go project. `dev-tools cache:push` builds
+the Nix package and uploads it to the public Cachix cache. See the
+[shared Nix cache setup](DEVELOPMENT.md#shared-nix-cache) for access and configuration.
 
 
 ### `dev-tools advanced-services`
