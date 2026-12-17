@@ -77,7 +77,11 @@ jobs:
       - uses: cachix/install-nix-action@v31
         if: steps.confirm.outputs.confirmed != 'true'
         with:
-          extra_nix_config: require-sigs = true
+          # fallback: when a cache fails to answer or to deliver a result,
+          # build it here. A cache error should cost time, not fail CI.
+          extra_nix_config: |
+            require-sigs = true
+            fallback = true
 
       # Installs the Cachix CLI used by the publish step.
       - uses: cachix/cachix-action@v16
@@ -116,7 +120,11 @@ jobs:
             exit 0
           fi
           read -r -a output_paths <<< "$OUTPUT_PATHS"
-          cachix push "$CACHIX_CACHE_NAME" "${output_paths[@]}"
+          # The results are built and checked at this point, so a failed
+          # upload must not fail the job. Later runs rebuild until one succeeds.
+          if ! cachix push "$CACHIX_CACHE_NAME" "${output_paths[@]}"; then
+            echo "::warning title=Cachix upload failed::The package and lint result were built and checked but could not be published to the shared cache. Later runs will rebuild them until an upload succeeds."
+          fi
 
       - name: Remember the results for these inputs
         if: steps.confirm.outputs.confirmed != 'true' && steps.known.outputs.cache-hit != 'true'
