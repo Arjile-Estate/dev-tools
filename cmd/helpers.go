@@ -53,7 +53,7 @@ Examples:
 
 Available commands: %s
 
-Examples:`, colors.Highlight(strings.Join(commandList, ", ")))
+Examples:`, colors.Highlight("%s", strings.Join(commandList, ", ")))
 
 		// Show examples for first few commands
 		exampleCount := 0

@@ -26,7 +26,7 @@ Dev-Tools is a unified command runner for development workflows written in Go. I
 - **JSON output** for automation
 - **Shell completion** (Bash, Zsh, Fish)
 
-**Language**: Go 1.21+
+**Language**: Go 1.27+
 **CLI Framework**: Cobra
 **Logging**: zerolog
 **Testing**: Standard Go testing + testify/assert
@@ -53,7 +53,9 @@ Run the environment's verification hook with `devenv test`. If direnv is
 installed, use `direnv allow` once to activate the environment automatically.
 
 On pushes and pull requests targeting `main`, CI builds the Nix package and the
-Nix lint check on Linux and macOS alongside the existing Go checks. The package
+Nix lint check on Linux and macOS. This Nix workflow is the only test and lint
+CI. It uses the Go version pinned by the shared nixpkgs input; `go.mod`
+declares the same Go release and the release workflow builds with it. The package
 build runs the Go test suite and the lint check (`nix/lint.nix`) runs
 `golangci-lint` and a read-only formatting check. When the shared cache already
 holds these results for the same Go source, tests and lint are not run again,
