@@ -11,7 +11,7 @@
 
 buildGoModule (finalAttrs: {
   pname = "dev-tools";
-  version = "1.7.2";
+  version = "1.8.0";
 
   # Only the files that affect the Go build are part of the source, so that
   # edits to documentation, CI config or local state do not trigger a rebuild
