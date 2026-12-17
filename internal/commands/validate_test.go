@@ -28,6 +28,20 @@ func TestHandleValidateCommand(t *testing.T) {
 		assert.Contains(t, stdout.String(), "Configuration is valid")
 	})
 
+	t.Run("config path containing a percent sign is printed unchanged", func(t *testing.T) {
+		tempDir := filepath.Join(t.TempDir(), "100%done")
+		require.NoError(t, os.Mkdir(tempDir, 0755))
+		configContent := "commands:\n  test:\n    - run: echo hi\n"
+		require.NoError(t, os.WriteFile(filepath.Join(tempDir, ".dev-config.yaml"), []byte(configContent), 0644))
+
+		cmd := &cobra.Command{}
+		var stdout bytes.Buffer
+		cmd.SetOut(&stdout)
+
+		require.NoError(t, HandleValidateCommand(cmd, []string{}, tempDir))
+		assert.Contains(t, stdout.String(), filepath.Join(tempDir, ".dev-config.yaml"))
+	})
+
 	t.Run("valid config in JSON mode emits structured success", func(t *testing.T) {
 		tempDir := t.TempDir()
 		configContent := "commands:\n  test:\n    - run: echo hi\n"

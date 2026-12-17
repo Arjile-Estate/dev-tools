@@ -58,7 +58,7 @@ gh attestation verify "$archive" --repo Arjile-Estate/dev-tools \
 
 ### Build from Source
 
-Requires Go 1.22 or higher.
+Requires Go 1.27 or higher.
 
 ```bash
 git clone git@github.com:Arjile-Estate/dev-tools.git

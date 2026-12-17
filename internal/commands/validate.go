@@ -44,6 +44,6 @@ func HandleValidateCommand(cmd *cobra.Command, args []string, projectDir string)
 	}
 
 	_, _ = fmt.Fprintln(cmd.OutOrStdout(), colors.Success("✓ Configuration is valid"))
-	_, _ = fmt.Fprintf(cmd.OutOrStdout(), "  Config file: %s\n", colors.Info(configPath))
+	_, _ = fmt.Fprintf(cmd.OutOrStdout(), "  Config file: %s\n", colors.Info("%s", configPath))
 	return nil
 }

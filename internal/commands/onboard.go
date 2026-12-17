@@ -58,7 +58,7 @@ func HandleOnboardCommand(cmd *cobra.Command, args []string, projectDir string) 
 	// Generate documentation
 	doc, err := generateOnboardingDoc(projectTypeStr, projectDir, builtInCommands, customCommands)
 	if err != nil {
-		return fmt.Errorf("%s", colors.Error(fmt.Sprintf("failed to generate documentation: %v", err)))
+		return fmt.Errorf("%s", colors.Error("failed to generate documentation: %v", err))
 	}
 
 	// Output to file if --output-file specified, otherwise stdout
@@ -70,13 +70,13 @@ func HandleOnboardCommand(cmd *cobra.Command, args []string, projectDir string) 
 
 		err = os.WriteFile(outputFile, []byte(doc), 0644)
 		if err != nil {
-			return fmt.Errorf("%s", colors.Error(fmt.Sprintf("failed to write to %s: %v", outputFile, err)))
+			return fmt.Errorf("%s", colors.Error("failed to write to %s: %v", outputFile, err))
 		}
 
-		_, _ = fmt.Fprintln(cmd.OutOrStdout(), colors.Success(fmt.Sprintf("Generated AI assistant documentation at %s", outputFile)))
-		_, _ = fmt.Fprintln(cmd.OutOrStdout(), colors.Info(fmt.Sprintf("Project type: %s", projectTypeStr)))
-		_, _ = fmt.Fprintln(cmd.OutOrStdout(), colors.Info(fmt.Sprintf("Commands documented: %d built-in, %d custom",
-			len(builtInCommands), len(customCommands))))
+		_, _ = fmt.Fprintln(cmd.OutOrStdout(), colors.Success("Generated AI assistant documentation at %s", outputFile))
+		_, _ = fmt.Fprintln(cmd.OutOrStdout(), colors.Info("Project type: %s", projectTypeStr))
+		_, _ = fmt.Fprintln(cmd.OutOrStdout(), colors.Info("Commands documented: %d built-in, %d custom",
+			len(builtInCommands), len(customCommands)))
 	} else {
 		// Output to stdout
 		_, _ = fmt.Fprint(cmd.OutOrStdout(), doc)

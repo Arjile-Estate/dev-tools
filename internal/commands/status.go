@@ -34,7 +34,7 @@ func HandleStatusCommand(cmd *cobra.Command, args []string, projectDir string) e
 	// Gather status information
 	daemons, err := executor.ListDaemonProcesses(projectDir)
 	if err != nil {
-		return fmt.Errorf("%s", colors.Error(fmt.Sprintf("failed to list daemon processes: %v", err)))
+		return fmt.Errorf("%s", colors.Error("failed to list daemon processes: %v", err))
 	}
 
 	// Get running Docker containers
@@ -75,9 +75,9 @@ func outputStatusJSON(cmd *cobra.Command, daemons []executor.DaemonInfo, service
 func outputStatusText(cmd *cobra.Command, daemons []executor.DaemonInfo, services []DockerService, projectType config.ProjectType, configFile string, hasConfig bool, projectDir string) error {
 	// Display project information
 	_, _ = fmt.Fprintln(cmd.OutOrStdout(), colors.Highlight("PROJECT INFORMATION"))
-	_, _ = fmt.Fprintf(cmd.OutOrStdout(), "  Project Type: %s\n", colors.Info(projectTypeToString(projectType)))
+	_, _ = fmt.Fprintf(cmd.OutOrStdout(), "  Project Type: %s\n", colors.Info("%s", projectTypeToString(projectType)))
 	if hasConfig {
-		_, _ = fmt.Fprintf(cmd.OutOrStdout(), "  Config File:  %s\n", colors.Info(configFile))
+		_, _ = fmt.Fprintf(cmd.OutOrStdout(), "  Config File:  %s\n", colors.Info("%s", configFile))
 	} else {
 		_, _ = fmt.Fprintf(cmd.OutOrStdout(), "  Config File:  %s\n", colors.Warning("Not found (using defaults)"))
 	}
@@ -86,22 +86,22 @@ func outputStatusText(cmd *cobra.Command, daemons []executor.DaemonInfo, service
 	// Display daemon processes
 	_, _ = fmt.Fprintln(cmd.OutOrStdout(), colors.Highlight("DAEMON PROCESSES"))
 	if len(daemons) == 0 {
-		_, _ = fmt.Fprintln(cmd.OutOrStdout(), colors.Info(fmt.Sprintf("  No daemon processes found in %s", projectDir)))
+		_, _ = fmt.Fprintln(cmd.OutOrStdout(), colors.Info("  No daemon processes found in %s", projectDir))
 	} else {
 		_, _ = fmt.Fprintln(cmd.OutOrStdout(), "")
 		header := fmt.Sprintf("  %-20s %-10s %-8s %-12s %s",
 			"COMMAND NAME", "STATUS", "PID", "UPTIME", "COMMAND")
-		_, _ = fmt.Fprintln(cmd.OutOrStdout(), colors.Info(header))
+		_, _ = fmt.Fprintln(cmd.OutOrStdout(), colors.Info("%s", header))
 		_, _ = fmt.Fprintln(cmd.OutOrStdout(), "  "+strings.Repeat("-", 78))
 
 		for _, daemon := range daemons {
 			var status, statusColor string
 			if daemon.IsRunning {
 				status = "Running"
-				statusColor = colors.Success(status)
+				statusColor = colors.Success("%s", status)
 			} else {
 				status = "Stopped"
-				statusColor = colors.Warning(status)
+				statusColor = colors.Warning("%s", status)
 			}
 
 			commandName := daemon.CommandName
@@ -131,7 +131,7 @@ func outputStatusText(cmd *cobra.Command, daemons []executor.DaemonInfo, service
 			_, _ = fmt.Fprintln(cmd.OutOrStdout(), row)
 		}
 		_, _ = fmt.Fprintln(cmd.OutOrStdout(), "")
-		_, _ = fmt.Fprintf(cmd.OutOrStdout(), "  Total: %s\n", colors.Info(fmt.Sprintf("%d daemon(s)", len(daemons))))
+		_, _ = fmt.Fprintf(cmd.OutOrStdout(), "  Total: %s\n", colors.Info("%d daemon(s)", len(daemons)))
 	}
 	_, _ = fmt.Fprintln(cmd.OutOrStdout(), "")
 
@@ -143,13 +143,13 @@ func outputStatusText(cmd *cobra.Command, daemons []executor.DaemonInfo, service
 		_, _ = fmt.Fprintln(cmd.OutOrStdout(), "")
 		header := fmt.Sprintf("  %-25s %-15s %-15s %s",
 			"CONTAINER NAME", "STATUS", "IMAGE", "PORTS")
-		_, _ = fmt.Fprintln(cmd.OutOrStdout(), colors.Info(header))
+		_, _ = fmt.Fprintln(cmd.OutOrStdout(), colors.Info("%s", header))
 		_, _ = fmt.Fprintln(cmd.OutOrStdout(), "  "+strings.Repeat("-", 78))
 
 		for _, service := range services {
-			statusColor := colors.Success(service.Status)
+			statusColor := colors.Success("%s", service.Status)
 			if service.Status != "running" {
-				statusColor = colors.Warning(service.Status)
+				statusColor = colors.Warning("%s", service.Status)
 			}
 
 			image := service.Image
@@ -173,7 +173,7 @@ func outputStatusText(cmd *cobra.Command, daemons []executor.DaemonInfo, service
 			_, _ = fmt.Fprintln(cmd.OutOrStdout(), row)
 		}
 		_, _ = fmt.Fprintln(cmd.OutOrStdout(), "")
-		_, _ = fmt.Fprintf(cmd.OutOrStdout(), "  Total: %s\n", colors.Info(fmt.Sprintf("%d container(s)", len(services))))
+		_, _ = fmt.Fprintf(cmd.OutOrStdout(), "  Total: %s\n", colors.Info("%d container(s)", len(services)))
 	}
 	_, _ = fmt.Fprintln(cmd.OutOrStdout(), "")
 
