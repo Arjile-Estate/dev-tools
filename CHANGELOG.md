@@ -7,21 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.8.0] - 2026-12-17
+
 ### Changed
 - Building from source now requires Go 1.27 or higher: `go.mod` declares the Go release pinned by the Nix toolchain, which is the one CI tests with, and release binaries are built with it.
-- The Nix workflow is the only test and lint CI. The separate `Test` (Go 1.22 and 1.23) and `Lint` GitHub workflows are removed.
-- Nix CI on pull requests no longer installs Nix when the test and lint results for the build inputs are already known and still in the shared cache, signed by the project's cache key.
-- Nix CI on pull requests fetches already known test and lint results straight from the shared cache, without downloading nixpkgs, when the build inputs are unchanged. Pushes to `main` always run the full build.
-- Nix CI no longer installs devenv to run lint: lint is a flake check (`nix/lint.nix`, run by `nix flake check`) built and published with the package, so a result served from the shared cache skips lint that passed on the same Go source. `dev-tools cache:push` publishes the lint result too.
-- Nix CI no longer runs `devenv test`: the Nix package build already runs the Go test suite, so a package served from the shared cache skips tests that passed on the same Go source, even on a different commit. The package is also exposed as a flake check (`nix flake check`).
+- The Nix workflow on Linux and macOS is the only test and lint CI. The package build runs the Go test suite and `nix/lint.nix` runs `golangci-lint` and a formatting check; `nix flake check` runs both. The separate `Test` (Go 1.22 and 1.23) and `Lint` GitHub workflows are removed.
+- CI reuses test and lint results through the shared cache when the Go source is unchanged, even on a different commit. On pull requests whose results are already known and still in the cache, signed by the project's cache key, CI skips the Nix install and the build. Pushes to `main` always run the full build.
 
 ### Fixed
 - `dev-tools validate`, `status`, `onboard` and the help text no longer garble a path, status or command name that contains a `%` sign.
 
 ### Added
-- Shared signed Cachix builds for Nix CI and developers, and GitHub build attestations for release archives.
-- Linux and macOS CI for devenv tests, lint, and the Nix package build alongside the existing Go workflows.
 - Nix packaging: `nix/package.nix` builds the binary with `buildGoModule`, exposed through `flake.nix` (`nix run`, `nix profile install`, `overlays.default`) and as `outputs.dev-tools` in `devenv.nix` (`devenv build outputs.dev-tools`).
+- Shared signed Cachix builds for Nix CI and developers. `dev-tools cache:push` publishes the package and its lint result.
+- GitHub build attestations for release archives.
 
 ## [1.7.2] - 2026-12-10
 
@@ -249,7 +248,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - Daemon process management with PID tracking
 
-[Unreleased]: https://github.com/Arjile-Estate/dev-tools/compare/v1.7.2...HEAD
+[Unreleased]: https://github.com/Arjile-Estate/dev-tools/compare/v1.8.0...HEAD
+[1.8.0]: https://github.com/Arjile-Estate/dev-tools/compare/v1.7.2...v1.8.0
 [1.7.2]: https://github.com/Arjile-Estate/dev-tools/compare/v1.7.1...v1.7.2
 [1.7.1]: https://github.com/Arjile-Estate/dev-tools/compare/v1.7.0...v1.7.1
 [1.7.0]: https://github.com/Arjile-Estate/dev-tools/compare/v1.6.2...v1.7.0
