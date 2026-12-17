@@ -15,15 +15,12 @@
         "aarch64-darwin"
       ];
       forAllSystems = nixpkgs.lib.genAttrs supportedSystems;
-      packageArgs = {
-        buildRevision = self.rev or (self.dirtyRev or "");
-      };
     in
     {
       # Use from another flake with `inputs.dev-tools.overlays.default`
       # to get `pkgs.dev-tools`.
       overlays.default = final: prev: {
-        dev-tools = final.callPackage ./nix/package.nix packageArgs;
+        dev-tools = final.callPackage ./nix/package.nix { };
       };
 
       packages = forAllSystems (
@@ -32,9 +29,17 @@
           pkgs = nixpkgs.legacyPackages.${system};
         in
         {
-          dev-tools = pkgs.callPackage ./nix/package.nix packageArgs;
+          dev-tools = pkgs.callPackage ./nix/package.nix { };
           default = self.packages.${system}.dev-tools;
         }
       );
+
+      # The package build runs the Go test suite, and it only depends on the Go
+      # source, so a package served from the binary cache means the tests
+      # already passed on that exact source, whatever the commit.
+      # Run with `nix flake check`.
+      checks = forAllSystems (system: {
+        dev-tools = self.packages.${system}.dev-tools;
+      });
     };
 }

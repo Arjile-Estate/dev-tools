@@ -82,9 +82,6 @@ nix profile install github:Arjile-Estate/dev-tools
 ```
 
 Inside the repository, `nix build .#dev-tools` builds the flake package.
-`dev-tools version` shows the full source commit for Git flake builds and
-appends `-dirty` when the checkout has uncommitted changes. JSON output reports
-the commit in `revision` alongside `version`.
 
 To reuse a matching build from the project's public Cachix cache, add its
 substituter URL and public signing key to your Nix configuration. Follow the
