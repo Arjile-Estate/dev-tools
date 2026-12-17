@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Changed
+- Nix CI on pull requests no longer installs Nix when the test and lint results for the build inputs are already known and still in the shared cache, signed by the project's cache key.
 - Nix CI on pull requests fetches already known test and lint results straight from the shared cache, without downloading nixpkgs, when the build inputs are unchanged. Pushes to `main` always run the full build.
 - Nix CI no longer installs devenv to run lint: lint is a flake check (`nix/lint.nix`, run by `nix flake check`) built and published with the package, so a result served from the shared cache skips lint that passed on the same Go source. `dev-tools cache:push` publishes the lint result too.
 - Nix CI no longer runs `devenv test`: the Nix package build already runs the Go test suite, so a package served from the shared cache skips tests that passed on the same Go source, even on a different commit. The package is also exposed as a flake check (`nix flake check`).

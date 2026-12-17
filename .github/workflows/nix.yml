@@ -25,15 +25,6 @@ jobs:
     steps:
       - uses: actions/checkout@v6
 
-      - uses: cachix/install-nix-action@v31
-        with:
-          extra_nix_config: require-sigs = true
-
-      # Installs the Cachix CLI used by the publish step.
-      - uses: cachix/cachix-action@v16
-        with:
-          name: devenv
-
       - name: Check out the package source at the PR head
         if: env.PACKAGE_SOURCE != '.'
         uses: actions/checkout@v6
@@ -58,27 +49,45 @@ jobs:
           path: ${{ runner.temp }}/nix-result-paths
           key: nix-results-v1-${{ runner.os }}-${{ runner.arch }}-${{ steps.fingerprint.outputs.value }}
 
-      # Pull requests only: pushes to main always run the full build below, so
-      # a wrong shortcut cannot go unnoticed past a merge.
-      - name: Fetch known results from Cachix without evaluating nixpkgs
-        id: fetch
-        if: github.event_name == 'pull_request' && steps.known.outputs.cache-hit == 'true'
-        env:
-          NIX_CONFIG: |
-            ${{ (vars.CACHIX_CACHE_NAME != '' && vars.CACHIX_PUBLIC_KEY != '') && format('extra-substituters = https://{0}.cachix.org', vars.CACHIX_CACHE_NAME) || '' }}
-            ${{ (vars.CACHIX_CACHE_NAME != '' && vars.CACHIX_PUBLIC_KEY != '') && format('extra-trusted-public-keys = {0}', vars.CACHIX_PUBLIC_KEY) || '' }}
+      - name: Test the signature check script
+        run: node --test .github/scripts/confirm-signed-cache-record.test.js
+
+      # Pull requests only: pushes to main always install Nix and run the full
+      # build below, so a wrong shortcut cannot go unnoticed past a merge.
+      - name: Confirm the known results are in Cachix and signed by the project key
+        id: confirm
+        if: >-
+          github.event_name == 'pull_request' && steps.known.outputs.cache-hit == 'true' &&
+          env.CACHIX_CACHE_NAME != '' && env.CACHIX_PUBLIC_KEY != ''
         run: |
           read -r -a known_paths < "$RUNNER_TEMP/nix-result-paths"
-          if nix-store --realise "${known_paths[@]}"; then
-            echo "Tests and lint already passed for these inputs: results fetched from the cache."
-            echo "fetched=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "Known results are no longer in the cache: running the full build."
+          if [ "${#known_paths[@]}" -eq 0 ]; then
+            echo "No known result is recorded: running the full build."
+            exit 0
           fi
+          for known_path in "${known_paths[@]}"; do
+            if ! node .github/scripts/confirm-signed-cache-record.js "https://$CACHIX_CACHE_NAME.cachix.org" "$CACHIX_PUBLIC_KEY" "$known_path"; then
+              echo "A known result could not be confirmed: running the full build."
+              exit 0
+            fi
+          done
+          echo "Tests and lint already passed for these inputs: nothing to install or build."
+          echo "confirmed=true" >> "$GITHUB_OUTPUT"
+
+      - uses: cachix/install-nix-action@v31
+        if: steps.confirm.outputs.confirmed != 'true'
+        with:
+          extra_nix_config: require-sigs = true
+
+      # Installs the Cachix CLI used by the publish step.
+      - uses: cachix/cachix-action@v16
+        if: steps.confirm.outputs.confirmed != 'true'
+        with:
+          name: devenv
 
       - name: Build, test and lint with Nix
         id: checks
-        if: steps.fetch.outputs.fetched != 'true'
+        if: steps.confirm.outputs.confirmed != 'true'
         working-directory: ${{ env.PACKAGE_SOURCE }}
         env:
           # Nix reads NIX_CONFIG after the user configuration written by Cachix.
@@ -93,7 +102,7 @@ jobs:
 
       - name: Publish the Nix package and lint result to Cachix
         if: >-
-          steps.fetch.outputs.fetched != 'true' &&
+          steps.confirm.outputs.confirmed != 'true' &&
           github.repository == 'Arjile-Estate/dev-tools' &&
           env.CACHIX_CACHE_NAME != '' && env.CACHIX_PUBLIC_KEY != '' &&
           ((github.event_name == 'push' && github.ref == 'refs/heads/main') ||
@@ -110,7 +119,7 @@ jobs:
           cachix push "$CACHIX_CACHE_NAME" "${output_paths[@]}"
 
       - name: Remember the results for these inputs
-        if: steps.fetch.outputs.fetched != 'true' && steps.known.outputs.cache-hit != 'true'
+        if: steps.confirm.outputs.confirmed != 'true' && steps.known.outputs.cache-hit != 'true'
         uses: actions/cache/save@v6
         with:
           path: ${{ runner.temp }}/nix-result-paths
