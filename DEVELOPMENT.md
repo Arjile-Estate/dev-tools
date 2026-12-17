@@ -109,6 +109,12 @@ lints the PR head for same-repository PRs so those results can match a
 developer checkout.
 Fork PRs use the cache read-only.
 
+The cache only saves time, so its errors do not fail CI. When it fails to
+answer or to deliver a result, Nix builds locally (`fallback = true`). When the
+upload fails after a successful build, the run shows a "Cachix upload failed"
+warning and stays green. A cache that stays broken makes CI slow, not red, so
+that warning is the signal to look for.
+
 Maintainers configure the `CACHIX_CACHE_NAME` and `CACHIX_PUBLIC_KEY` GitHub
 Actions variables and the cache-scoped `CACHIX_AUTH_TOKEN` Actions secret.
 Use a public cache set to [Cachix-managed signing](https://docs.cachix.org/getting-started).

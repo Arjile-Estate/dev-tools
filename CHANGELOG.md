@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- Nix CI no longer fails when the shared cache answers with an error: Nix builds locally when the cache cannot be read, and a failed upload shows a warning instead of failing the job.
+
 ## [1.8.0] - 2026-12-17
 
 ### Changed
