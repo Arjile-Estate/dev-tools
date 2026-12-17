@@ -27,10 +27,7 @@ jobs:
 
       - uses: cachix/install-nix-action@v31
         with:
-          extra_nix_config: |
-            require-sigs = true
-            ${{ (vars.CACHIX_CACHE_NAME != '' && vars.CACHIX_PUBLIC_KEY != '') && format('extra-substituters = https://{0}.cachix.org', vars.CACHIX_CACHE_NAME) || '' }}
-            ${{ (vars.CACHIX_CACHE_NAME != '' && vars.CACHIX_PUBLIC_KEY != '') && format('extra-trusted-public-keys = {0}', vars.CACHIX_PUBLIC_KEY) || '' }}
+          extra_nix_config: require-sigs = true
 
       - uses: cachix/cachix-action@v16
         with:
@@ -55,6 +52,11 @@ jobs:
       - name: Build and test the Nix package
         id: package
         working-directory: ${{ env.PACKAGE_SOURCE }}
+        env:
+          # Nix reads NIX_CONFIG after the user configuration written by Cachix.
+          NIX_CONFIG: |
+            ${{ (vars.CACHIX_CACHE_NAME != '' && vars.CACHIX_PUBLIC_KEY != '') && format('extra-substituters = https://{0}.cachix.org', vars.CACHIX_CACHE_NAME) || '' }}
+            ${{ (vars.CACHIX_CACHE_NAME != '' && vars.CACHIX_PUBLIC_KEY != '') && format('extra-trusted-public-keys = {0}', vars.CACHIX_PUBLIC_KEY) || '' }}
         run: |
           output_path="$(nix build .#dev-tools --no-link --print-out-paths --print-build-logs --no-update-lock-file)"
           echo "path=$output_path" >> "$GITHUB_OUTPUT"

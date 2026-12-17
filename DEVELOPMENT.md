@@ -89,9 +89,10 @@ dev-tools cache:push
 ```
 
 Run the command from the dev-tools repository. It publishes the build to the
-public cache, including any tracked changes compiled from your checkout. Any
-checkout with the same Go source, lockfile, and platform can reuse that output,
-whatever its commit. CI tests
+public cache, including any tracked changes compiled from your checkout. To warm
+the cache for CI, run it from a clean checkout after committing your changes and
+before opening the pull request. Any checkout with the same Go source, lockfile,
+and platform can reuse that output, whatever its commit. CI tests
 and lints the merge commit for pull requests and builds the package from the PR
 head for same-repository PRs so those builds can match a developer checkout.
 Fork PRs use the cache read-only.
