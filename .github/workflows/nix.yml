@@ -41,8 +41,44 @@ jobs:
           ref: ${{ github.event.pull_request.head.sha }}
           path: ${{ env.PACKAGE_SOURCE }}
 
+      # Everything that defines the package and lint results. Keep this list in
+      # step with the sources in nix/package.nix: a file the build uses but
+      # this list misses would let a pull request reuse an outdated result.
+      - name: Fingerprint the build inputs
+        id: fingerprint
+        working-directory: ${{ env.PACKAGE_SOURCE }}
+        run: |
+          fingerprint="$(git rev-parse HEAD:flake.lock HEAD:flake.nix HEAD:nix HEAD:go.mod HEAD:go.sum HEAD:main.go HEAD:cmd HEAD:internal | git hash-object --stdin)"
+          echo "value=$fingerprint" >> "$GITHUB_OUTPUT"
+
+      - name: Look up results already known for these inputs
+        id: known
+        uses: actions/cache/restore@v6
+        with:
+          path: ${{ runner.temp }}/nix-result-paths
+          key: nix-results-v1-${{ runner.os }}-${{ runner.arch }}-${{ steps.fingerprint.outputs.value }}
+
+      # Pull requests only: pushes to main always run the full build below, so
+      # a wrong shortcut cannot go unnoticed past a merge.
+      - name: Fetch known results from Cachix without evaluating nixpkgs
+        id: fetch
+        if: github.event_name == 'pull_request' && steps.known.outputs.cache-hit == 'true'
+        env:
+          NIX_CONFIG: |
+            ${{ (vars.CACHIX_CACHE_NAME != '' && vars.CACHIX_PUBLIC_KEY != '') && format('extra-substituters = https://{0}.cachix.org', vars.CACHIX_CACHE_NAME) || '' }}
+            ${{ (vars.CACHIX_CACHE_NAME != '' && vars.CACHIX_PUBLIC_KEY != '') && format('extra-trusted-public-keys = {0}', vars.CACHIX_PUBLIC_KEY) || '' }}
+        run: |
+          read -r -a known_paths < "$RUNNER_TEMP/nix-result-paths"
+          if nix-store --realise "${known_paths[@]}"; then
+            echo "Tests and lint already passed for these inputs: results fetched from the cache."
+            echo "fetched=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "Known results are no longer in the cache: running the full build."
+          fi
+
       - name: Build, test and lint with Nix
         id: checks
+        if: steps.fetch.outputs.fetched != 'true'
         working-directory: ${{ env.PACKAGE_SOURCE }}
         env:
           # Nix reads NIX_CONFIG after the user configuration written by Cachix.
@@ -53,9 +89,11 @@ jobs:
           system="$(nix eval --raw --impure --expr builtins.currentSystem)"
           output_paths="$(nix build .#dev-tools ".#checks.$system.lint" --no-link --print-out-paths --print-build-logs --no-update-lock-file)"
           echo "paths=${output_paths//$'\n'/ }" >> "$GITHUB_OUTPUT"
+          echo "${output_paths//$'\n'/ }" > "$RUNNER_TEMP/nix-result-paths"
 
       - name: Publish the Nix package and lint result to Cachix
         if: >-
+          steps.fetch.outputs.fetched != 'true' &&
           github.repository == 'Arjile-Estate/dev-tools' &&
           env.CACHIX_CACHE_NAME != '' && env.CACHIX_PUBLIC_KEY != '' &&
           ((github.event_name == 'push' && github.ref == 'refs/heads/main') ||
@@ -70,3 +108,10 @@ jobs:
           fi
           read -r -a output_paths <<< "$OUTPUT_PATHS"
           cachix push "$CACHIX_CACHE_NAME" "${output_paths[@]}"
+
+      - name: Remember the results for these inputs
+        if: steps.fetch.outputs.fetched != 'true' && steps.known.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: ${{ runner.temp }}/nix-result-paths
+          key: ${{ steps.known.outputs.cache-primary-key }}

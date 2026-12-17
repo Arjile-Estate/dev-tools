@@ -58,6 +58,12 @@ build runs the Go test suite and the lint check (`nix/lint.nix`) runs
 `golangci-lint` and a read-only formatting check. When the shared cache already
 holds these results for the same Go source, tests and lint are not run again,
 even on a different commit. Run the same checks locally with `nix flake check`.
+On pull requests, CI also remembers where the results are for a given set of
+build inputs (`flake.lock`, `flake.nix`, `nix/`, `go.mod`, `go.sum`, `main.go`,
+`cmd/`, `internal/`) and fetches them directly, without downloading nixpkgs.
+That list lives in the "Fingerprint the build inputs" step of
+`.github/workflows/nix.yml` and must match the sources in `nix/package.nix`.
+Pushes to `main` always run the full build.
 CI does not start the devenv environment. The
 devenv environment and package flake both follow `nixos-unstable`.
 
