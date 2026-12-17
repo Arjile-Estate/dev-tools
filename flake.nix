@@ -34,12 +34,21 @@
         }
       );
 
-      # The package build runs the Go test suite, and it only depends on the Go
-      # source, so a package served from the binary cache means the tests
-      # already passed on that exact source, whatever the commit.
-      # Run with `nix flake check`.
-      checks = forAllSystems (system: {
-        dev-tools = self.packages.${system}.dev-tools;
-      });
+      # The package build runs the Go test suite and the lint check runs the
+      # linters. Both only depend on the Go source, so a result served from
+      # the binary cache means they already passed on that exact source,
+      # whatever the commit. Run with `nix flake check`.
+      checks = forAllSystems (
+        system:
+        let
+          pkgs = nixpkgs.legacyPackages.${system};
+        in
+        {
+          dev-tools = self.packages.${system}.dev-tools;
+          lint = pkgs.callPackage ./nix/lint.nix {
+            dev-tools = self.packages.${system}.dev-tools;
+          };
+        }
+      );
     };
 }

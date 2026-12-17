@@ -52,11 +52,13 @@ dev-tools build
 Run the environment's verification hook with `devenv test`. If direnv is
 installed, use `direnv allow` once to activate the environment automatically.
 
-On pushes and pull requests targeting `main`, CI runs
-`devenv shell dev-tools lint` and the Nix package build on Linux and macOS
-alongside the existing Go checks. The package build runs the Go test suite, so
-when the shared cache already holds the package for the same Go source, the
-tests are not run again, even on a different commit. Run the same check locally with `nix flake check`. The
+On pushes and pull requests targeting `main`, CI builds the Nix package and the
+Nix lint check on Linux and macOS alongside the existing Go checks. The package
+build runs the Go test suite and the lint check (`nix/lint.nix`) runs
+`golangci-lint` and a read-only formatting check. When the shared cache already
+holds these results for the same Go source, tests and lint are not run again,
+even on a different commit. Run the same checks locally with `nix flake check`.
+CI does not start the devenv environment. The
 devenv environment and package flake both follow `nixos-unstable`.
 
 ### Nix package
@@ -88,13 +90,13 @@ export CACHIX_CACHE_NAME=CACHE_NAME
 dev-tools cache:push
 ```
 
-Run the command from the dev-tools repository. It publishes the build to the
-public cache, including any tracked changes compiled from your checkout. To warm
+Run the command from the dev-tools repository. It publishes the build and its
+lint result to the public cache, including any tracked changes compiled from your checkout. To warm
 the cache for CI, run it from a clean checkout after committing your changes and
 before opening the pull request. Any checkout with the same Go source, lockfile,
-and platform can reuse that output, whatever its commit. CI tests
-and lints the merge commit for pull requests and builds the package from the PR
-head for same-repository PRs so those builds can match a developer checkout.
+and platform can reuse that output, whatever its commit. CI builds, tests and
+lints the PR head for same-repository PRs so those results can match a
+developer checkout.
 Fork PRs use the cache read-only.
 
 Maintainers configure the `CACHIX_CACHE_NAME` and `CACHIX_PUBLIC_KEY` GitHub

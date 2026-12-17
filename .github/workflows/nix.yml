@@ -29,18 +29,10 @@ jobs:
         with:
           extra_nix_config: require-sigs = true
 
+      # Installs the Cachix CLI used by the publish step.
       - uses: cachix/cachix-action@v16
         with:
           name: devenv
-
-      - name: Install devenv
-        run: nix profile add nixpkgs#devenv
-
-      - name: Run lint
-        run: devenv shell dev-tools lint
-
-      - name: Check for changes to tracked files
-        run: git diff --exit-code HEAD
 
       - name: Check out the package source at the PR head
         if: env.PACKAGE_SOURCE != '.'
@@ -49,8 +41,8 @@ jobs:
           ref: ${{ github.event.pull_request.head.sha }}
           path: ${{ env.PACKAGE_SOURCE }}
 
-      - name: Build and test the Nix package
-        id: package
+      - name: Build, test and lint with Nix
+        id: checks
         working-directory: ${{ env.PACKAGE_SOURCE }}
         env:
           # Nix reads NIX_CONFIG after the user configuration written by Cachix.
@@ -58,10 +50,11 @@ jobs:
             ${{ (vars.CACHIX_CACHE_NAME != '' && vars.CACHIX_PUBLIC_KEY != '') && format('extra-substituters = https://{0}.cachix.org', vars.CACHIX_CACHE_NAME) || '' }}
             ${{ (vars.CACHIX_CACHE_NAME != '' && vars.CACHIX_PUBLIC_KEY != '') && format('extra-trusted-public-keys = {0}', vars.CACHIX_PUBLIC_KEY) || '' }}
         run: |
-          output_path="$(nix build .#dev-tools --no-link --print-out-paths --print-build-logs --no-update-lock-file)"
-          echo "path=$output_path" >> "$GITHUB_OUTPUT"
+          system="$(nix eval --raw --impure --expr builtins.currentSystem)"
+          output_paths="$(nix build .#dev-tools ".#checks.$system.lint" --no-link --print-out-paths --print-build-logs --no-update-lock-file)"
+          echo "paths=${output_paths//$'\n'/ }" >> "$GITHUB_OUTPUT"
 
-      - name: Publish the Nix package to Cachix
+      - name: Publish the Nix package and lint result to Cachix
         if: >-
           github.repository == 'Arjile-Estate/dev-tools' &&
           env.CACHIX_CACHE_NAME != '' && env.CACHIX_PUBLIC_KEY != '' &&
@@ -69,10 +62,11 @@ jobs:
            (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository))
         env:
           CACHIX_AUTH_TOKEN: ${{ secrets.CACHIX_AUTH_TOKEN }}
-          PACKAGE_PATH: ${{ steps.package.outputs.path }}
+          OUTPUT_PATHS: ${{ steps.checks.outputs.paths }}
         run: |
           if [ -z "$CACHIX_AUTH_TOKEN" ]; then
             echo "Cachix upload skipped because this run has no write token."
             exit 0
           fi
-          cachix push "$CACHIX_CACHE_NAME" "$PACKAGE_PATH"
+          read -r -a output_paths <<< "$OUTPUT_PATHS"
+          cachix push "$CACHIX_CACHE_NAME" "${output_paths[@]}"
