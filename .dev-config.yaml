@@ -33,8 +33,9 @@ commands:
     - run: |
         : "${CACHIX_CACHE_NAME:?Set CACHIX_CACHE_NAME to the dev-tools Cachix cache name}"
         command -v cachix >/dev/null || { echo "Install the Cachix CLI before running cache:push" >&2; exit 1; }
-        output_path="$(nix build .#dev-tools --no-link --print-out-paths --no-update-lock-file)" || exit $?
-        cachix push "$CACHIX_CACHE_NAME" "$output_path"
+        system="$(nix eval --raw --impure --expr builtins.currentSystem)" || exit $?
+        output_paths="$(nix build .#dev-tools ".#checks.$system.lint" --no-link --print-out-paths --no-update-lock-file)" || exit $?
+        echo "$output_paths" | xargs cachix push "$CACHIX_CACHE_NAME"
 
   dev:
     - services:
