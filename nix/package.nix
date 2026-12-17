@@ -15,7 +15,8 @@ buildGoModule (finalAttrs: {
 
   # Only the files that affect the Go build are part of the source, so that
   # edits to documentation, CI config or local state do not trigger a rebuild
-  # or a new test run.
+  # or a new test run. Keep this list in step with the "Fingerprint the build
+  # inputs" step in .github/workflows/nix.yml.
   src = lib.fileset.toSource {
     root = ../.;
     fileset = lib.fileset.unions [
