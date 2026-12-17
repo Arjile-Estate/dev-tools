@@ -52,16 +52,17 @@ dev-tools build
 Run the environment's verification hook with `devenv test`. If direnv is
 installed, use `direnv allow` once to activate the environment automatically.
 
-On pushes and pull requests targeting `main`, CI runs `devenv test`,
-`devenv shell dev-tools lint`, and the Nix package build on Linux and macOS
-alongside the existing Go checks. The devenv environment and package flake
-both follow `nixos-unstable`.
+On pushes and pull requests targeting `main`, CI runs
+`devenv shell dev-tools lint` and the Nix package build on Linux and macOS
+alongside the existing Go checks. The package build runs the Go test suite, so
+when the shared cache already holds the package for the same Go source, the
+tests are not run again, even on a different commit. Run the same check locally with `nix flake check`. The
+devenv environment and package flake both follow `nixos-unstable`.
 
 ### Nix package
 
 `nix/package.nix` defines the package used by `devenv build outputs.dev-tools`
-and `nix build .#dev-tools`. Use the Git flake build when you need the source
-revision in the binary. When `go.mod` or `go.sum` change, update `vendorHash`
+and `nix build .#dev-tools`. When `go.mod` or `go.sum` change, update `vendorHash`
 by setting it to `lib.fakeHash`, running the build, and copying the hash from the
 "hash mismatch" error. When preparing a release, bump `version` there alongside
 `cmd/root.go` and `CHANGELOG.md`.
@@ -88,8 +89,9 @@ dev-tools cache:push
 ```
 
 Run the command from the dev-tools repository. It publishes the build to the
-public cache, including any tracked changes compiled from your checkout. The
-same commit, source state, lockfile, and platform can reuse that output. CI tests
+public cache, including any tracked changes compiled from your checkout. Any
+checkout with the same Go source, lockfile, and platform can reuse that output,
+whatever its commit. CI tests
 and lints the merge commit for pull requests and builds the package from the PR
 head for same-repository PRs so those builds can match a developer checkout.
 Fork PRs use the cache read-only.

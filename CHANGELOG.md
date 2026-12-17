@@ -7,8 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- Nix CI no longer runs `devenv test`: the Nix package build already runs the Go test suite, so a package served from the shared cache skips tests that passed on the same Go source, even on a different commit. The package is also exposed as a flake check (`nix flake check`).
+
 ### Added
-- Shared signed Cachix builds for Nix CI and developers, Git revision in flake builds, and GitHub build attestations for release archives.
+- Shared signed Cachix builds for Nix CI and developers, and GitHub build attestations for release archives.
 - Linux and macOS CI for devenv tests, lint, and the Nix package build alongside the existing Go workflows.
 - Nix packaging: `nix/package.nix` builds the binary with `buildGoModule`, exposed through `flake.nix` (`nix run`, `nix profile install`, `overlays.default`) and as `outputs.dev-tools` in `devenv.nix` (`devenv build outputs.dev-tools`).
 

@@ -39,9 +39,6 @@ jobs:
       - name: Install devenv
         run: nix profile add nixpkgs#devenv
 
-      - name: Run tests
-        run: devenv test
-
       - name: Run lint
         run: devenv shell dev-tools lint
 
@@ -55,7 +52,7 @@ jobs:
           ref: ${{ github.event.pull_request.head.sha }}
           path: ${{ env.PACKAGE_SOURCE }}
 
-      - name: Build the Nix package
+      - name: Build and test the Nix package
         id: package
         working-directory: ${{ env.PACKAGE_SOURCE }}
         run: |

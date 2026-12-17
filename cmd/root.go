@@ -33,9 +33,6 @@ type CommandConfig struct {
 // version is the application version, injected at build time via ldflags
 var version = "1.7.2"
 
-// buildRevision is the source revision supplied by the Nix flake.
-var buildRevision string
-
 // claudeCodeEnvVar is the environment variable Claude Code sets in
 // subprocesses spawned by its Bash tool. See
 // https://code.claude.com/docs/en/env-vars.md
@@ -263,7 +260,7 @@ func getBuiltInCommands(projectDir string, cmdVersion string) map[string]Command
 		// Special handling for version command which needs access to cmd.Version
 		if name == "version" {
 			builtInMap[name] = func(cmd *cobra.Command, args []string) error {
-				return printVersion(cmd, cmdVersion, buildRevision, commands.FormatFromContext(cmd))
+				return printVersion(cmd, cmdVersion, commands.FormatFromContext(cmd))
 			}
 		} else {
 			// Capture handler and projectDir in closure
@@ -278,18 +275,12 @@ func getBuiltInCommands(projectDir string, cmdVersion string) map[string]Command
 	return builtInMap
 }
 
-// printVersion writes the application version and any source revision.
-func printVersion(cmd *cobra.Command, v, revision, format string) error {
+// printVersion writes the version string in the requested format. JSON mode
+// emits {"version":"X.Y.Z"} so an LLM can parse it programmatically; the
+// text path preserves the existing human-readable line.
+func printVersion(cmd *cobra.Command, v, format string) error {
 	if format == "json" {
-		payload := map[string]string{"version": v}
-		if revision != "" {
-			payload["revision"] = revision
-		}
-		return commands.EmitJSON(cmd, payload)
-	}
-	if revision != "" {
-		_, err := fmt.Fprintf(cmd.OutOrStdout(), "dev-tools version %s (%s)\n", v, revision)
-		return err
+		return commands.EmitJSON(cmd, map[string]any{"version": v})
 	}
 	_, err := fmt.Fprintln(cmd.OutOrStdout(), "dev-tools version", v)
 	return err
@@ -343,7 +334,7 @@ func runCommand(cmd *cobra.Command, args []string) error {
 
 	// Handle --version flag
 	if v, ok := devToolsFlags["version"]; ok && v == "true" {
-		return printVersion(cmd, cmd.Version, buildRevision, cmdCfg.Format)
+		return printVersion(cmd, cmd.Version, cmdCfg.Format)
 	}
 
 	// Handle --help flag

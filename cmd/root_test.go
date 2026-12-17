@@ -619,7 +619,7 @@ func TestPrintVersion(t *testing.T) {
 		var buf bytes.Buffer
 		cmd.SetOut(&buf)
 
-		require.NoError(t, printVersion(cmd, "9.9.9", "", "text"))
+		require.NoError(t, printVersion(cmd, "9.9.9", "text"))
 		assert.Equal(t, "dev-tools version 9.9.9\n", buf.String())
 	})
 
@@ -628,7 +628,7 @@ func TestPrintVersion(t *testing.T) {
 		var buf bytes.Buffer
 		cmd.SetOut(&buf)
 
-		require.NoError(t, printVersion(cmd, "9.9.9", "", "json"))
+		require.NoError(t, printVersion(cmd, "9.9.9", "json"))
 
 		var payload map[string]any
 		require.NoError(t, json.Unmarshal(buf.Bytes(), &payload))
@@ -636,38 +636,17 @@ func TestPrintVersion(t *testing.T) {
 	})
 }
 
-func TestVersionRevision(t *testing.T) {
-	const commit = "82027df36c5f1896c4a50f98f976149bfa498d28"
-	originalRevision := buildRevision
-	t.Cleanup(func() { buildRevision = originalRevision })
-
+func TestVersionEntryPoints(t *testing.T) {
 	for _, entryPoint := range []string{"version", "--version"} {
 		t.Run(entryPoint, func(t *testing.T) {
-			for _, build := range []struct {
-				name     string
-				revision string
-				suffix   string
-			}{
-				{name: "clean", revision: commit, suffix: " (" + commit + ")"},
-				{name: "dirty", revision: commit + "-dirty", suffix: " (" + commit + "-dirty)"},
-				{name: "unstamped"},
-			} {
-				t.Run(build.name, func(t *testing.T) {
-					buildRevision = build.revision
-					projectDir := t.TempDir()
-					textOutput := runVersionCommand(t, entryPoint, "text", projectDir)
-					assert.Equal(t, "dev-tools version "+version+build.suffix+"\n", textOutput)
+			projectDir := t.TempDir()
+			textOutput := runVersionCommand(t, entryPoint, "text", projectDir)
+			assert.Equal(t, "dev-tools version "+version+"\n", textOutput)
 
-					jsonOutput := runVersionCommand(t, entryPoint, "json", projectDir)
-					var payload map[string]any
-					require.NoError(t, json.Unmarshal([]byte(jsonOutput), &payload))
-					expected := map[string]any{"version": version}
-					if build.revision != "" {
-						expected["revision"] = build.revision
-					}
-					assert.Equal(t, expected, payload)
-				})
-			}
+			jsonOutput := runVersionCommand(t, entryPoint, "json", projectDir)
+			var payload map[string]any
+			require.NoError(t, json.Unmarshal([]byte(jsonOutput), &payload))
+			assert.Equal(t, map[string]any{"version": version}, payload)
 		})
 	}
 }
